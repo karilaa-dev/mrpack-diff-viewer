@@ -1,10 +1,10 @@
 # MRPACK Diff Viewer
 
+**[mrpack-diff.karilaa.dev](https://mrpack-diff.karilaa.dev/)**
+
 A local-first developer workbench for inspecting Modrinth `.mrpack` archives and comparing pack editions side by side. Parsing and comparison happen entirely in the browser, so archives never leave your device.
 
 ![Valley layout comparing two pack editions](assets/screenshot.png)
-
-**[Open the live workbench](https://mrpack-diff.karilaa.dev/)**
 
 ## How to use it
 
@@ -80,3 +80,7 @@ Cloudflare Workers Builds watches `main` and runs `npm run build` followed by `n
 ## Privacy
 
 Packs are read and compared in your browser. Opening a mod with a recognized project ID requests `/api/project/<id>` from the Worker. The Worker sends the project ID to Modrinth and returns public project details. Your browser loads the icon from Modrinth’s CDN. Archive contents, hashes and file paths stay on your device. Download links open only when you select them.
+
+## Artwork
+
+The backdrop uses [Seamless HD Landscape in Parts](https://opengameart.org/content/seamless-hd-landscape-in-parts) by PWL ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), tinted for the light and dark themes. The grass block, chest and landing controls are original SVG pixel art.

@@ -52,7 +52,9 @@
   height: 8rem;
   background:
     linear-gradient(var(--sidebar), transparent 75%),
-    url("./art/valley.webp") center bottom/cover;
+    url("./art/pines.webp") center 70% / cover,
+    var(--primary);
+  background-blend-mode: normal, luminosity, normal;
 }
 .workspace-toolbar {
   position: sticky;

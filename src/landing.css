@@ -13,7 +13,7 @@
 }
 .brand > :first-child {
   width: 2rem;
-  height: 2.2rem;
+  height: 2rem;
 }
 .brand > span > span,
 .brand svg {
@@ -32,9 +32,6 @@
   font-size: 0.875rem;
   font-weight: 550;
 }
-.privacy svg {
-  width: 1.1rem;
-}
 .preferences .privacy {
   margin-right: 1rem;
 }
@@ -47,14 +44,7 @@ button.theme-switch {
   height: 2.5rem;
   border-radius: min(0.6rem, var(--radius));
   font-size: 0.875rem;
-}
-
-button.theme-switch {
   width: 2.5rem;
-}
-button.theme-switch svg {
-  width: 1.15rem;
-  height: 1.15rem;
 }
 button.theme-switch:hover {
   background: var(--muted);
@@ -99,10 +89,6 @@ button.theme-switch:hover {
 .landing .choose:hover {
   background: color-mix(in srgb, var(--primary), var(--foreground) 20%);
 }
-.landing .choose svg {
-  height: 1.2rem;
-  width: 1.2rem;
-}
 .landing .demo {
   color: var(--primary);
   padding: 0 0.8rem;
@@ -143,11 +129,32 @@ button.theme-switch:hover {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(#edfff8aa, #f3fff1d9 28%, transparent 60%),
-    url("./art/valley.webp") center / 100% 100%;
+    linear-gradient(#89ceeeaa, #fff2c933 49%, transparent 67%),
+    url("./art/pines.webp") center 32% / 100% 125%,
+    linear-gradient(#bddee8 36%, #6faaad 57%, #104e40 90%);
+  background-blend-mode: normal, luminosity, normal;
 }
 .dark .landing::before {
-  filter: brightness(0.37) saturate(0.8) hue-rotate(37deg);
+  background-image:
+    linear-gradient(#0e1d31, #13233cb3 27%, transparent 53%),
+    url("./art/pines.webp"),
+    linear-gradient(#314968 23%, #838dba 53%, #417386 75%, #184852);
+  background-blend-mode: normal, multiply, normal;
+}
+@media (min-width: 60rem) {
+  .landing::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 31%;
+    right: min(8%, (100% - 35rem) / 8);
+    width: min(18vw, 35svh, (100% - 35rem) / 3);
+    aspect-ratio: 96 / 52;
+    background: url("./art/dawn.svg") center / contain no-repeat;
+  }
+  .dark .landing::after {
+    background-image: url("./art/night.svg");
+  }
 }
 .landing main {
   margin-block: 0 auto;
@@ -189,7 +196,7 @@ button.theme-switch:hover {
   border-color: var(--primary);
 }
 .valley .drop img {
-  width: 7.8rem;
+  width: 8.25rem;
   margin-bottom: 0.75rem;
   transition: transform 0.2s;
 }
@@ -241,9 +248,13 @@ button.theme-switch:hover {
   }
   .landing::before {
     background-size:
-      cover,
-      auto 100%;
-    background-position: center;
+      auto,
+      auto 125%,
+      auto;
+    background-position:
+      center,
+      18% 32%,
+      center;
   }
   .valley p {
     font-size: 1rem;
@@ -260,7 +271,7 @@ button.theme-switch:hover {
   }
   .brand > :first-child {
     width: 1.5rem;
-    height: 1.65rem;
+    height: 1.5rem;
   }
   .landing p {
     font-size: 1rem;
@@ -273,7 +284,7 @@ button.theme-switch:hover {
     font-size: 0.875rem;
   }
   .valley .drop img {
-    width: 6rem;
+    width: 6.875rem;
   }
   .drop strong {
     font-size: 1.3rem;

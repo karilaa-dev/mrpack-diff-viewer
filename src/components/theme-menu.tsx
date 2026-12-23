@@ -1,4 +1,4 @@
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
+import { PixelIcon } from "@/components/pixel-icon"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
@@ -22,8 +22,6 @@ const labels: Record<ThemeMode, string> = {
 export function ThemeMenu() {
   const { theme = "system", setTheme } = useTheme()
   const current = theme as ThemeMode
-  const CurrentIcon =
-    current === "light" ? SunIcon : current === "dark" ? MoonIcon : MonitorIcon
 
   return (
     <DropdownMenu>
@@ -37,7 +35,7 @@ export function ThemeMenu() {
           />
         }
       >
-        <CurrentIcon data-icon="inline-start" />
+        <PixelIcon name={current} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
         <DropdownMenuGroup>
@@ -47,15 +45,15 @@ export function ThemeMenu() {
             onValueChange={(value) => setTheme(value)}
           >
             <DropdownMenuRadioItem closeOnClick value="system">
-              <MonitorIcon />
+              <PixelIcon name="system" />
               System
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem closeOnClick value="light">
-              <SunIcon />
+              <PixelIcon name="light" />
               Light
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem closeOnClick value="dark">
-              <MoonIcon />
+              <PixelIcon name="dark" />
               Dark
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>

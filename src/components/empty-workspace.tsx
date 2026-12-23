@@ -1,10 +1,5 @@
-import {
-  ArrowRight,
-  CircleAlertIcon,
-  FolderOpen,
-  ShieldCheck,
-  XIcon,
-} from "lucide-react"
+import { CircleAlertIcon, XIcon } from "lucide-react"
+import { PixelIcon } from "@/components/pixel-icon"
 import {
   Alert,
   AlertAction,
@@ -36,7 +31,7 @@ export function EmptyWorkspace({
 }: EmptyWorkspaceProps) {
   const choose = (
     <Button className="choose" onClick={onChooseFiles} disabled={isLoading}>
-      {isLoading ? <Spinner /> : <FolderOpen />}
+      {isLoading ? <Spinner /> : <PixelIcon name="folder" />}
       {isLoading && progress
         ? `Reading ${progress.current} of ${progress.total}`
         : "Choose packs"}
@@ -50,12 +45,12 @@ export function EmptyWorkspace({
       disabled={isLoading}
     >
       Load demo
-      <ArrowRight />
+      <PixelIcon name="arrow" />
     </Button>
   )
   const privacy = (
     <span className="privacy">
-      <ShieldCheck aria-hidden />
+      <PixelIcon name="shield" />
       Files stay on your device
     </span>
   )
