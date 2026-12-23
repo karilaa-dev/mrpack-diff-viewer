@@ -8,6 +8,7 @@ import {
   EnvironmentBadges,
 } from "@/components/detail-sheet"
 import { SearchField } from "@/components/search-field"
+import { TabsContent } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -44,19 +45,14 @@ import { formatBytes, modVersionLabel, packDisplayName } from "@/lib/mrpack"
 import type { AdditionalFile, PackData } from "@/lib/types"
 
 function ViewHeader({
-  eyebrow,
   title,
   description,
 }: {
-  eyebrow: string
   title: string
   description: string
 }) {
   return (
     <div className="manifest-gutter flex flex-col gap-0.5">
-      <p className="text-primary text-[0.625rem] font-semibold tracking-[0.1em] uppercase">
-        {eyebrow}
-      </p>
       <h1 className="manifest-title text-2xl sm:text-3xl">{title}</h1>
       <p className="text-muted-foreground max-w-3xl text-xs leading-relaxed">
         {description}
@@ -91,14 +87,13 @@ function DetailsButton({
   )
 }
 
-export function OverviewView({ pack }: { pack: PackData }) {
+function OverviewView({ pack }: { pack: PackData }) {
   const rows = metadataRows(pack)
   const dependencies = pack.index.dependencies ?? {}
 
   return (
     <div className="flex flex-col gap-4">
       <ViewHeader
-        eyebrow="archive / overview"
         title={packDisplayName(pack)}
         description={
           pack.index.summary ??
@@ -143,11 +138,11 @@ export function OverviewView({ pack }: { pack: PackData }) {
             <TableBody>
               {rows.map((row) => (
                 <TableRow key={row.key}>
-                  <TableCell className="w-40">
-                    <span className="text-muted-foreground text-[0.625rem] font-semibold tracking-[0.06em] uppercase">
+                  <th scope="row" className="w-1/3 text-left">
+                    <span className="text-muted-foreground text-xs font-semibold tracking-[0.06em] uppercase">
                       {row.key}
                     </span>
-                  </TableCell>
+                  </th>
                   <TableCell>
                     <span className="font-mono text-xs">
                       {metadataDisplayValue(row)}
@@ -163,7 +158,7 @@ export function OverviewView({ pack }: { pack: PackData }) {
   )
 }
 
-export function ModsView({ pack }: { pack: PackData }) {
+function ModsView({ pack }: { pack: PackData }) {
   const [query, setQuery] = useState("")
   const [selection, setSelection] = useState<DetailSelection | null>(null)
   const filtered = useMemo(() => {
@@ -180,7 +175,6 @@ export function ModsView({ pack }: { pack: PackData }) {
   return (
     <div className="flex flex-col gap-4">
       <ViewHeader
-        eyebrow="index / mods"
         title="Mods"
         description={`Browse ${pack.mods.length} indexed mods and open a record for paths, hashes, environments, and downloads.`}
       />
@@ -196,7 +190,7 @@ export function ModsView({ pack }: { pack: PackData }) {
       {filtered.length ? (
         <Card size="sm">
           <CardContent>
-            <Table className="min-w-[40rem]">
+            <Table className="pack-items">
               <TableCaption className="sr-only">
                 Mods in {packDisplayName(pack)}
               </TableCaption>
@@ -216,7 +210,7 @@ export function ModsView({ pack }: { pack: PackData }) {
                     <TableCell>
                       <span className="flex max-w-sm flex-col gap-0.5">
                         <strong className="text-xs">{mod.displayName}</strong>
-                        <span className="text-muted-foreground truncate font-mono text-[0.625rem]">
+                        <span className="text-muted-foreground font-mono text-xs">
                           {mod.path}
                         </span>
                       </span>
@@ -262,7 +256,7 @@ export function ModsView({ pack }: { pack: PackData }) {
   )
 }
 
-export function FilesView({ pack }: { pack: PackData }) {
+function FilesView({ pack }: { pack: PackData }) {
   const [query, setQuery] = useState("")
   const [selection, setSelection] = useState<DetailSelection | null>(null)
   const filtered = useMemo(() => {
@@ -277,7 +271,6 @@ export function FilesView({ pack }: { pack: PackData }) {
   return (
     <div className="flex flex-col gap-4">
       <ViewHeader
-        eyebrow="archive / files"
         title="Additional files"
         description="Review indexed non-mod files and files bundled directly inside override folders."
       />
@@ -293,7 +286,7 @@ export function FilesView({ pack }: { pack: PackData }) {
       {filtered.length ? (
         <Card size="sm">
           <CardContent>
-            <Table className="min-w-[38rem]">
+            <Table className="pack-items">
               <TableCaption className="sr-only">
                 Additional files in {packDisplayName(pack)}
               </TableCaption>
@@ -312,7 +305,7 @@ export function FilesView({ pack }: { pack: PackData }) {
                   <TableRow key={`${file.key}-${file.source ?? "index"}`}>
                     <TableCell>
                       <span
-                        className="block max-w-xl truncate font-mono text-[0.6875rem]"
+                        className="block max-w-xl font-mono text-xs"
                         title={file.path}
                       >
                         {file.path}
@@ -367,7 +360,7 @@ export function FilesView({ pack }: { pack: PackData }) {
   )
 }
 
-export function RawView({ pack }: { pack: PackData }) {
+function RawView({ pack }: { pack: PackData }) {
   const raw = JSON.stringify(pack.rawIndex, null, 2)
 
   async function copyRawIndex() {
@@ -384,7 +377,6 @@ export function RawView({ pack }: { pack: PackData }) {
   return (
     <div className="flex flex-col gap-4">
       <ViewHeader
-        eyebrow="source / raw"
         title="Raw index"
         description="The complete modrinth.index.json exactly as it was parsed from this archive."
       />
@@ -402,11 +394,30 @@ export function RawView({ pack }: { pack: PackData }) {
           </CardAction>
         </CardHeader>
         <CardContent>
-          <pre className="bg-muted/70 max-h-[70svh] overflow-auto rounded-sm border p-3 font-mono text-[0.6875rem] leading-relaxed">
+          <pre className="bg-muted/70 max-h-[70svh] overflow-auto rounded-sm border p-3 font-mono text-[.8125rem] leading-relaxed">
             <code>{raw}</code>
           </pre>
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function PackPanels({ pack }: { pack: PackData }) {
+  return (
+    <>
+      <TabsContent value="overview">
+        <OverviewView pack={pack} />
+      </TabsContent>
+      <TabsContent value="mods">
+        <ModsView pack={pack} />
+      </TabsContent>
+      <TabsContent value="files">
+        <FilesView pack={pack} />
+      </TabsContent>
+      <TabsContent value="raw">
+        <RawView pack={pack} />
+      </TabsContent>
+    </>
   )
 }

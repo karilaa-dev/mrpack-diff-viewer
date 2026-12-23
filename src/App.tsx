@@ -1,5 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
-import { ArchiveIcon, CircleAlertIcon, XIcon } from "lucide-react"
+import {
+  ArchiveIcon,
+  CircleAlertIcon,
+  XIcon,
+  Boxes,
+  Files,
+  FileJson,
+  GitCompareArrows,
+  LayoutDashboard,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import { ArchiveHeader } from "@/components/archive-header"
@@ -15,12 +24,12 @@ import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { FilesView, ModsView, OverviewView, RawView } from "@/views/pack-views"
 import { makeDemoPacks } from "@/lib/demo"
 import { loadPack } from "@/lib/mrpack"
 import type { PackData, ViewId } from "@/lib/types"
 
 const acceptedExtension = /\.(mrpack|zip)$/i
+const PackPanels = lazy(() => import("@/views/pack-views"))
 const CompareView = lazy(() =>
   import("@/views/compare-view").then((module) => ({
     default: module.CompareView,
@@ -125,6 +134,7 @@ export default function App() {
     }
 
     setPacks((current) => [...current, ...loaded])
+    if (loaded.length && packs.length + loaded.length >= 2) setView("compare")
     if (!packs.length && loaded.length) {
       setSelectedId(loaded[0].id)
       requestAnimationFrame(() => workspaceHeadingRef.current?.focus())
@@ -151,9 +161,9 @@ export default function App() {
     const demo = makeDemoPacks()
     setPacks(demo)
     setSelectedId(demo[0].id)
-    setView("overview")
+    setView("compare")
     setErrors([])
-    toast.success("Demo comparison loaded.")
+    requestAnimationFrame(() => workspaceHeadingRef.current?.focus())
   }
 
   function removePack(pack: PackData) {
@@ -219,15 +229,16 @@ export default function App() {
             packs={packs}
             selectedId={selectedPack.id}
             isLoading={isLoading}
-            progress={progress}
-            onSelect={setSelectedId}
-            onChooseFiles={chooseFiles}
+            onSelect={(id) => {
+              setSelectedId(id)
+              if (view === "compare") setView("overview")
+            }}
             onRemove={removePack}
             onClear={clearAll}
-            onLoadDemo={loadDemo}
           />
-          <SidebarInset>
+          <SidebarInset className="min-w-0">
             <ArchiveHeader
+              comparing={view === "compare"}
               pack={selectedPack}
               isLoading={isLoading}
               progress={progress}
@@ -271,22 +282,8 @@ export default function App() {
                 }}
                 className="gap-0"
               >
-                <div className="overflow-x-auto border-b px-2 sm:px-4">
-                  <TabsList variant="line" className="h-9 min-w-max">
-                    <TabsTrigger value="overview">Overview</TabsTrigger>
-                    <TabsTrigger value="mods">
-                      Mods{" "}
-                      <span className="bg-muted text-muted-foreground rounded-sm px-1 py-0.5 text-[0.625rem]">
-                        {selectedPack.mods.length}
-                      </span>
-                    </TabsTrigger>
-                    <TabsTrigger value="files">
-                      Additional files{" "}
-                      <span className="bg-muted text-muted-foreground rounded-sm px-1 py-0.5 text-[0.625rem]">
-                        {selectedPack.additionalFiles.length}
-                      </span>
-                    </TabsTrigger>
-                    <TabsTrigger value="raw">Raw index</TabsTrigger>
+                <div className="view-nav">
+                  <TabsList aria-label="Pack views">
                     <TabsTrigger
                       value="compare"
                       disabled={packs.length < 2}
@@ -296,41 +293,50 @@ export default function App() {
                           : undefined
                       }
                     >
-                      Compare{" "}
-                      <span className="bg-muted text-muted-foreground rounded-sm px-1 py-0.5 text-[0.625rem]">
-                        {packs.length}
-                      </span>
+                      <GitCompareArrows />
+                      Compare <span>{packs.length}</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="overview">
+                      <LayoutDashboard />
+                      Overview
+                    </TabsTrigger>
+                    <TabsTrigger value="mods">
+                      <Boxes />
+                      Mods <span>{selectedPack.mods.length}</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="files">
+                      <Files />
+                      <i className="not-italic">
+                        <span>Additional </span>files
+                      </i>{" "}
+                      <span>{selectedPack.additionalFiles.length}</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="raw">
+                      <FileJson />
+                      Raw index
                     </TabsTrigger>
                   </TabsList>
                 </div>
-                <div className="mx-auto w-full max-w-[100rem] p-3 sm:p-4 lg:p-5">
-                  <TabsContent value="overview">
-                    <OverviewView pack={selectedPack} />
-                  </TabsContent>
-                  <TabsContent value="mods">
-                    <ModsView pack={selectedPack} />
-                  </TabsContent>
-                  <TabsContent value="files">
-                    <FilesView pack={selectedPack} />
-                  </TabsContent>
-                  <TabsContent value="raw">
-                    <RawView pack={selectedPack} />
-                  </TabsContent>
-                  <TabsContent value="compare">
-                    <Suspense
-                      fallback={
-                        <div
-                          className="text-muted-foreground flex min-h-48 items-center justify-center gap-2 text-xs"
-                          role="status"
-                        >
-                          <Spinner />
-                          Opening comparison ledger…
-                        </div>
-                      }
-                    >
-                      <CompareView packs={packs} />
-                    </Suspense>
-                  </TabsContent>
+                <div className="view-body">
+                  <Suspense
+                    fallback={
+                      <div
+                        className="text-muted-foreground flex min-h-48 items-center justify-center gap-2 text-sm"
+                        role="status"
+                      >
+                        <Spinner />
+                        Loading {view === "compare" ? "comparison" : "pack"}…
+                      </div>
+                    }
+                  >
+                    {view === "compare" ? (
+                      <TabsContent value="compare">
+                        <CompareView packs={packs} />
+                      </TabsContent>
+                    ) : (
+                      <PackPanels pack={selectedPack} />
+                    )}
+                  </Suspense>
                 </div>
               </Tabs>
             </div>

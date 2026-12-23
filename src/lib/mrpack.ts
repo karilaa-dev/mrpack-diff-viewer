@@ -28,7 +28,9 @@ export function parseModrinthIds(
   entry: Pick<ModrinthFile, "downloads">,
 ): ModrinthIds {
   for (const url of entry.downloads ?? []) {
-    const match = String(url).match(/\/data\/([^/]+)\/versions\/([^/]+)\//)
+    const match = String(url).match(
+      /^https:\/\/(?:cdn|cdn-raw)\.modrinth\.com\/data\/([a-zA-Z0-9]+)\/versions\/([^/]+)\//,
+    )
     if (match) {
       return { projectId: match[1], versionId: match[2] }
     }

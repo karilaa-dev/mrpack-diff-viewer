@@ -31,7 +31,8 @@ export function ThemeMenu() {
         render={
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon"
+            className="theme-switch"
             aria-label={`Theme: ${labels[current]}`}
           />
         }
@@ -45,15 +46,15 @@ export function ThemeMenu() {
             value={current}
             onValueChange={(value) => setTheme(value)}
           >
-            <DropdownMenuRadioItem value="system">
+            <DropdownMenuRadioItem closeOnClick value="system">
               <MonitorIcon />
               System
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="light">
+            <DropdownMenuRadioItem closeOnClick value="light">
               <SunIcon />
               Light
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="dark">
+            <DropdownMenuRadioItem closeOnClick value="dark">
               <MoonIcon />
               Dark
             </DropdownMenuRadioItem>

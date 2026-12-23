@@ -1,12 +1,4 @@
-import {
-  ArchiveIcon,
-  EllipsisIcon,
-  FileArchiveIcon,
-  FlaskConicalIcon,
-  PlusIcon,
-  ShieldCheckIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { EllipsisIcon, ShieldCheckIcon, Trash2Icon } from "lucide-react"
 
 import {
   AlertDialog,
@@ -19,7 +11,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/ui/badge"
+import { Brand } from "@/components/brand"
+import block from "@/art/block.svg"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -43,7 +36,7 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { Spinner } from "@/components/ui/spinner"
+
 import { packDisplayName } from "@/lib/mrpack"
 import type { PackData } from "@/lib/types"
 
@@ -51,24 +44,18 @@ interface ArchiveSidebarProps {
   packs: PackData[]
   selectedId: string
   isLoading: boolean
-  progress: { current: number; total: number } | null
   onSelect: (id: string) => void
-  onChooseFiles: () => void
   onRemove: (pack: PackData) => void
   onClear: () => void
-  onLoadDemo: () => void
 }
 
 export function ArchiveSidebar({
   packs,
   selectedId,
   isLoading,
-  progress,
   onSelect,
-  onChooseFiles,
   onRemove,
   onClear,
-  onLoadDemo,
 }: ArchiveSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
 
@@ -78,36 +65,9 @@ export function ArchiveSidebar({
   }
 
   return (
-    <Sidebar variant="inset">
-      <SidebarHeader className="p-2">
-        <div className="flex items-center gap-2 px-1 py-0.5">
-          <span className="bg-sidebar-primary text-sidebar-primary-foreground grid size-7 shrink-0 place-items-center rounded-sm">
-            <ArchiveIcon className="size-3.5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="archive-wordmark block truncate text-sm">
-              mrpack.diff
-            </span>
-            <span className="text-sidebar-foreground/70 block truncate text-[0.625rem]">
-              local archive workbench
-            </span>
-          </span>
-        </div>
-        <Button
-          size="sm"
-          className="w-full"
-          disabled={isLoading}
-          onClick={onChooseFiles}
-        >
-          {isLoading ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <PlusIcon data-icon="inline-start" />
-          )}
-          {isLoading && progress
-            ? `Reading ${progress.current} of ${progress.total}`
-            : "Add packs"}
-        </Button>
+    <Sidebar>
+      <SidebarHeader>
+        <Brand />
       </SidebarHeader>
       <SidebarSeparator />
       <SidebarContent>
@@ -126,13 +86,13 @@ export function ArchiveSidebar({
                     onClick={() => selectPack(pack.id)}
                     tooltip={packDisplayName(pack)}
                   >
-                    <FileArchiveIcon />
+                    <img src={block} alt="" className="pack-icon" />
                     <span className="flex min-w-0 flex-col gap-0">
                       <span className="truncate text-xs font-semibold">
                         {packDisplayName(pack)}
                       </span>
                       <span className="text-sidebar-foreground/70 truncate text-[0.625rem]">
-                        {pack.index.dependencies?.minecraft ?? "Unknown MC"} ·{" "}
+                        {pack.index.versionId ?? "No version"} ·{" "}
                         {pack.mods.length} mods
                       </span>
                     </span>
@@ -141,7 +101,7 @@ export function ArchiveSidebar({
                     <DropdownMenuTrigger
                       render={
                         <SidebarMenuAction
-                          showOnHover
+                          className="size-7"
                           aria-label={`Actions for ${packDisplayName(pack)}`}
                         />
                       }
@@ -172,16 +132,7 @@ export function ArchiveSidebar({
           <ShieldCheckIcon className="size-3 shrink-0" aria-hidden="true" />
           <span>Files stay in this browser.</span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={isLoading}
-            onClick={onLoadDemo}
-          >
-            <FlaskConicalIcon data-icon="inline-start" />
-            Demo
-          </Button>
+        <div className="clear-packs">
           <AlertDialog>
             <AlertDialogTrigger
               render={
@@ -208,9 +159,6 @@ export function ArchiveSidebar({
             </AlertDialogContent>
           </AlertDialog>
         </div>
-        <Badge variant="outline" className="justify-center">
-          ZIP + modrinth.index
-        </Badge>
       </SidebarFooter>
     </Sidebar>
   )

@@ -1,15 +1,11 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  FolderOpenIcon,
+  ChevronRight,
   GitCompareArrowsIcon,
   PackageSearchIcon,
 } from "lucide-react"
 
-import {
-  DetailSheet,
-  type DetailSelection,
-  EnvironmentBadges,
-} from "@/components/detail-sheet"
+import { DetailSheet, type DetailSelection } from "@/components/detail-sheet"
 import { SearchField } from "@/components/search-field"
 import {
   Accordion,
@@ -18,7 +14,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -33,7 +28,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Field, FieldTitle } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
 import {
   Table,
@@ -90,81 +84,68 @@ function matchesFilter(kind: DiffKind, filter: CompareFilter) {
 function renderValue(
   value: MetadataRow | ModEntry | AdditionalFile | undefined,
   section: SectionKind,
+  packName: string,
   onSelect: (selection: DetailSelection) => void,
 ) {
-  if (!value) return <Badge variant="destructive">Missing</Badge>
+  if (!value) return <span className="text-muted-foreground">Not present</span>
 
   if (section === "metadata") {
     return (
-      <span className="font-mono text-[0.6875rem] break-words">
+      <span className="font-mono text-[.8125rem]">
         {metadataDisplayValue(value as MetadataRow)}
       </span>
     )
   }
 
-  if (section === "mods") {
-    const mod = value as ModEntry
-    return (
-      <span className="flex min-w-36 flex-col items-start gap-1.5">
-        <Badge variant="secondary">{modVersionLabel(mod)}</Badge>
-        <EnvironmentBadges env={mod.env} />
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => onSelect({ kind: "mod", value: mod })}
-        >
-          <FolderOpenIcon data-icon="inline-start" />
-          Details
-        </Button>
-      </span>
-    )
-  }
-
-  const file = value as AdditionalFile
+  const selection: DetailSelection =
+    section === "mods"
+      ? { kind: "mod", value: value as ModEntry }
+      : { kind: "file", value: value as AdditionalFile }
+  const label =
+    selection.kind === "mod"
+      ? modVersionLabel(selection.value)
+      : formatBytes(selection.value.fileSize)
   return (
-    <span className="flex min-w-32 flex-col items-start gap-1.5">
-      <Badge variant="outline">{file.source ?? "index file"}</Badge>
-      <span className="text-muted-foreground text-[0.6875rem]">
-        {formatBytes(file.fileSize)}
-      </span>
-      <Button
-        variant="ghost"
-        size="xs"
-        onClick={() => onSelect({ kind: "file", value: file })}
-      >
-        <FolderOpenIcon data-icon="inline-start" />
-        Details
-      </Button>
-    </span>
+    <button
+      type="button"
+      className="record"
+      aria-label={`View details for ${label} in ${packName}`}
+      onClick={() => onSelect(selection)}
+    >
+      <span>{label}</span>
+      <ChevronRight aria-hidden />
+    </button>
   )
 }
 
 function ComparisonLedger({
+  cards,
   rows,
   packs,
   section,
   onSelect,
 }: {
+  cards: boolean
   rows: AnyDiffRow[]
   packs: PackData[]
   section: SectionKind
   onSelect: (selection: DetailSelection) => void
 }) {
-  return (
-    <>
-      <div className="archive-ledger hidden md:block">
-        <Table className="min-w-max">
+  if (!cards)
+    return (
+      <div className="archive-ledger">
+        <Table>
           <TableCaption className="sr-only">
             {section} differences across loaded packs
           </TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-52">Change</TableHead>
+              <TableHead scope="col" className="w-1/3">
+                Change
+              </TableHead>
               {packs.map((pack) => (
-                <TableHead key={pack.id} className="min-w-48">
-                  <span className="pack-tab max-w-44 truncate">
-                    {packDisplayName(pack)}
-                  </span>
+                <TableHead scope="col" key={pack.id}>
+                  <span className="pack-tab">{packDisplayName(pack)}</span>
                 </TableHead>
               ))}
             </TableRow>
@@ -172,17 +153,20 @@ function ComparisonLedger({
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.key}>
-                <TableCell className="max-w-64">
-                  <span className="flex flex-col items-start gap-1.5">
-                    <strong className="max-w-60 break-words">
-                      {row.label}
-                    </strong>
+                <th scope="row">
+                  <span className="change-name">
+                    <strong className="min-w-0">{row.label}</strong>
                     <StatusBadge kind={row.kind} />
                   </span>
-                </TableCell>
+                </th>
                 {packs.map((pack, index) => (
                   <TableCell key={pack.id}>
-                    {renderValue(row.vals[index], section, onSelect)}
+                    {renderValue(
+                      row.vals[index],
+                      section,
+                      packDisplayName(pack),
+                      onSelect,
+                    )}
                   </TableCell>
                 ))}
               </TableRow>
@@ -190,48 +174,53 @@ function ComparisonLedger({
           </TableBody>
         </Table>
       </div>
-
-      <div className="flex flex-col gap-2 md:hidden">
-        {rows.map((row) => (
-          <Card
-            key={row.key}
-            size="sm"
-            className="border-l-primary/60 border-l-2"
-          >
-            <CardHeader>
-              <CardTitle className="break-words">{row.label}</CardTitle>
-              <CardDescription>
-                <StatusBadge kind={row.kind} />
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {packs.map((pack, index) => (
-                <div key={pack.id} className="flex flex-col gap-1.5">
-                  {index ? <Separator /> : null}
-                  <strong className="text-[0.625rem] tracking-[0.06em] uppercase">
-                    {packDisplayName(pack)}
-                  </strong>
-                  {renderValue(row.vals[index], section, onSelect)}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </>
+    )
+  return (
+    <div className="diff-cards">
+      {rows.map((row) => (
+        <Card
+          key={row.key}
+          size="sm"
+          className="border-l-primary/60 border-l-2"
+        >
+          <CardHeader>
+            <CardTitle className="break-words">{row.label}</CardTitle>
+            <CardDescription>
+              <StatusBadge kind={row.kind} />
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {packs.map((pack, index) => (
+              <div key={pack.id} className="flex flex-col gap-1.5">
+                {index ? <Separator /> : null}
+                <strong className="text-[0.625rem] tracking-[0.06em] uppercase">
+                  {packDisplayName(pack)}
+                </strong>
+                {renderValue(
+                  row.vals[index],
+                  section,
+                  packDisplayName(pack),
+                  onSelect,
+                )}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   )
 }
 
 function ComparisonSection({
-  value,
   title,
+  cards,
   rows,
   packs,
   section,
   onSelect,
 }: {
-  value: string
   title: string
+  cards: boolean
   rows: AnyDiffRow[]
   packs: PackData[]
   section: SectionKind
@@ -240,7 +229,7 @@ function ComparisonSection({
   if (!rows.length) return null
 
   return (
-    <AccordionItem value={value}>
+    <AccordionItem value={section}>
       <AccordionTrigger className="py-2.5">
         <span className="flex items-center gap-1.5">
           <span className="font-heading text-sm font-semibold">{title}</span>
@@ -249,6 +238,7 @@ function ComparisonSection({
       </AccordionTrigger>
       <AccordionContent>
         <ComparisonLedger
+          cards={cards}
           rows={rows}
           packs={packs}
           section={section}
@@ -260,6 +250,19 @@ function ComparisonSection({
 }
 
 export function CompareView({ packs }: { packs: PackData[] }) {
+  const container = useRef<HTMLDivElement>(null)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      )
+      setNarrow(entry.contentRect.width <= 43 * rem)
+    })
+    observer.observe(container.current!)
+    return () => observer.disconnect()
+  }, [])
+
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<CompareFilter>("all")
   const [selection, setSelection] = useState<DetailSelection | null>(null)
@@ -280,79 +283,61 @@ export function CompareView({ packs }: { packs: PackData[] }) {
   const visibleTotal = metadata.length + mods.length + files.length
   const total = diff.metadata.length + diff.mods.length + diff.files.length
 
+  const sections: SectionKind[] = ["mods", "files", "metadata"]
+  const titles = {
+    metadata: "Metadata",
+    mods: "Mods",
+    files: "Additional files",
+  }
+  const rows = { metadata, mods, files }
   return (
-    <div className="flex flex-col gap-4">
-      <div className="manifest-gutter flex flex-col gap-0.5">
-        <p className="text-primary text-[0.625rem] font-semibold tracking-[0.1em] uppercase">
-          compare / diff
-        </p>
-        <h1 className="manifest-title text-2xl sm:text-3xl">
-          Differences only
-        </h1>
-        <p className="text-muted-foreground max-w-3xl text-xs leading-relaxed">
-          Every loaded pack is compared side by side. Missing mods appear first,
-          followed by version and detail changes.
+    <div ref={container} className="comparison">
+      <div className="manifest-gutter">
+        <h1 className="manifest-title">Pack comparison</h1>
+        <p role="status">
+          {visibleTotal === total ? total : `${visibleTotal} of ${total}`}{" "}
+          {total === 1 ? "difference" : "differences"} across {packs.length}{" "}
+          packs
         </p>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        <Badge>{packs.length} packs</Badge>
-        <Badge variant="outline">{diff.metadata.length} metadata</Badge>
-        <Badge variant="outline">{diff.mods.length} mods</Badge>
-        <Badge variant="outline">{diff.files.length} files</Badge>
-      </div>
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+      <div className="filter-bar">
         <SearchField
           label="Filter differences"
-          placeholder="Filter by mod, file, or metadata name…"
+          placeholder="Search differences…"
           value={query}
           onChange={setQuery}
         />
-        <Field orientation="responsive">
-          <FieldTitle id="diff-filter-label">Change type</FieldTitle>
-          <ToggleGroup
-            aria-labelledby="diff-filter-label"
-            variant="outline"
-            size="sm"
-            spacing={1}
-            value={[filter]}
-            onValueChange={(values) =>
-              values[0] && setFilter(values[0] as CompareFilter)
-            }
-          >
-            <ToggleGroupItem value="all">All</ToggleGroupItem>
-            <ToggleGroupItem value="missing">Missing</ToggleGroupItem>
-            <ToggleGroupItem value="version">Version</ToggleGroupItem>
-            <ToggleGroupItem value="details">Details</ToggleGroupItem>
-          </ToggleGroup>
-        </Field>
+
+        <ToggleGroup
+          aria-label="Change type"
+          variant="outline"
+          size="sm"
+          spacing={1}
+          value={[filter]}
+          onValueChange={(values) =>
+            values[0] && setFilter(values[0] as CompareFilter)
+          }
+        >
+          <ToggleGroupItem value="all">All</ToggleGroupItem>
+          <ToggleGroupItem value="missing">Missing</ToggleGroupItem>
+          <ToggleGroupItem value="version">Version</ToggleGroupItem>
+          <ToggleGroupItem value="details">Details</ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
       {visibleTotal ? (
         <Accordion multiple defaultValue={["metadata", "mods", "files"]}>
-          <ComparisonSection
-            value="metadata"
-            title="Metadata"
-            rows={metadata}
-            packs={packs}
-            section="metadata"
-            onSelect={setSelection}
-          />
-          <ComparisonSection
-            value="mods"
-            title="Mods"
-            rows={mods}
-            packs={packs}
-            section="mods"
-            onSelect={setSelection}
-          />
-          <ComparisonSection
-            value="files"
-            title="Additional files"
-            rows={files}
-            packs={packs}
-            section="files"
-            onSelect={setSelection}
-          />
+          {sections.map((section) => (
+            <ComparisonSection
+              key={section}
+              cards={narrow}
+              title={titles[section]}
+              rows={rows[section]}
+              packs={packs}
+              section={section}
+              onSelect={setSelection}
+            />
+          ))}
         </Accordion>
       ) : (
         <Empty className="border">

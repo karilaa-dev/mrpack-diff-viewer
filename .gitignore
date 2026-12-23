@@ -4,3 +4,6 @@ coverage
 playwright-report
 test-results
 *.local
+
+.cloudflare/
+.wrangler/

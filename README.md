@@ -2,16 +2,16 @@
 
 A local-first developer workbench for inspecting Modrinth `.mrpack` archives and comparing pack editions side by side. Parsing and comparison happen entirely in the browser, so archives never leave your device.
 
-![Dense MRPACK Diff Viewer workbench comparing two pack editions](assets/screenshot.png)
+![Valley layout comparing two pack editions](assets/screenshot.png)
 
-**[Open the live workbench](https://karilaa-dev.github.io/mrpack-diff-viewer/)**
+**[Open the live workbench](https://mrpack-diff.karilaa.dev/)**
 
 ## How to use it
 
 1. Drop one or more `.mrpack` or `.zip` archives onto the workbench, or select them with **Add packs**.
 2. Inspect a pack through its **Overview**, **Mods**, **Additional files**, and **Raw index** views.
-3. Load at least two packs and open **Compare** to review metadata, mod, and override-file differences.
-4. Filter the comparison by text or change type, then open **Details** for hashes, environment flags, sizes, and download URLs.
+3. Adding a second pack opens **Compare** automatically. Select a pack to inspect it individually, then use **Compare** to return to the diff.
+4. Filter the comparison by text or change type, then select a mod version or file size for hashes, environment flags, paths, and download URLs.
 
 Choose **Load demo** on the empty screen to explore the complete workflow without providing an archive.
 
@@ -24,13 +24,15 @@ Choose **Load demo** on the empty screen to explore the complete workflow withou
 - Compare every loaded edition side by side with missing, version, and detail filters.
 - Matches mods by Modrinth project id when available, with normalized file/path fallback.
 - Missing mods are shown first, then same-mod version/detail differences.
-- Use the dense IBM Plex Mono interface in persisted System, Light, or Dark themes.
+- Choose System, Light, or Dark mode in the Valley interface.
 - Navigate the responsive desktop workbench and mobile drawer with keyboard-accessible controls.
 - Remove individual packs with Undo or clear the workbench with confirmation.
 
 ## Interface
 
-The UI is designed like a compact code-review tool: restrained semantic colors, tabular numbers, short scan lines, consistent status badges, and a manifest gutter that keeps the active context visible. Wide screens use a persistent archive rail and comparison ledger; narrow screens switch to a drawer and stacked diff cards without hiding data.
+Select the folder icon in **Mods** or a version in **Compare** to open the detail sheet. For a recognized Modrinth project, the sheet adds its full name, icon, short description and project link. Archive details remain available offline.
+
+On small screens, open the pack list with the sidebar button. Comparison rows stack into cards showing each edition’s value.
 
 The viewer is read-only. It does not modify the source archive or generate a replacement pack.
 
@@ -57,7 +59,7 @@ npm run build
 npm run preview
 ```
 
-The deployed site uses the `/mrpack-diff-viewer/` base path.
+The Cloudflare Vite plugin serves the frontend and the project lookup endpoint together at the site root.
 
 ## Quality checks
 
@@ -73,8 +75,8 @@ npm run build
 
 ## Deployment
 
-The GitHub Pages workflow verifies formatting, types, lint, unit/component tests, Chromium browser flows, accessibility, and the production build before deploying `dist/`. Configure the repository's Pages source as **GitHub Actions**, then push to `main` or run the workflow manually.
+Cloudflare Workers Builds watches `main` and runs `npm run build` followed by `npm run deploy`. The Cloudflare CLI publishes the prebuilt Worker and assets from `.cloudflare/output`. GitHub Actions independently verifies pushes and pull requests.
 
 ## Privacy
 
-The app has no backend and does not upload packs. Production requests are limited to bundled application assets unless you choose to open a download URL contained in a pack.
+Packs are read and compared in your browser. Opening a mod with a recognized project ID requests `/api/project/<id>` from the Worker. The Worker sends the project ID to Modrinth and returns public project details. Your browser loads the icon from Modrinth’s CDN. Archive contents, hashes and file paths stay on your device. Download links open only when you select them.

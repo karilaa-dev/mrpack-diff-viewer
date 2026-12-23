@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
-import { ExternalLinkIcon } from "lucide-react"
+import { useState, useEffect, type ReactNode } from "react"
+import { Blocks, ExternalLinkIcon } from "lucide-react"
 
+import type { ProjectInfo } from "@/worker"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -10,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { formatBytes, modVersionLabel, parseModrinthIds } from "@/lib/mrpack"
+import { formatBytes, modVersionLabel } from "@/lib/mrpack"
 import type { AdditionalFile, EnvironmentSupport, ModEntry } from "@/lib/types"
 
 export type DetailSelection =
@@ -30,10 +31,10 @@ function DetailRow({
 }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-3">
-      <dt className="text-muted-foreground text-[0.625rem] font-semibold tracking-[0.06em] uppercase">
+      <dt className="text-muted-foreground text-xs font-semibold tracking-[0.06em] uppercase">
         {label}
       </dt>
-      <dd className="min-w-0 text-xs break-words">{children}</dd>
+      <dd className="min-w-0 text-sm wrap-anywhere">{children}</dd>
     </div>
   )
 }
@@ -64,30 +65,109 @@ export function EnvironmentBadges({
   )
 }
 
+function ModHeader({ mod }: { mod: ModEntry }) {
+  const id = mod.ids.projectId
+  const [project, setProject] = useState<ProjectInfo | null>(null)
+  const [iconFailed, setIconFailed] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const canLookup = !!id && /^[a-zA-Z0-9]{8}$/.test(id)
+
+  useEffect(() => {
+    if (!canLookup) return
+    const controller = new AbortController()
+    async function lookup() {
+      try {
+        const response = await fetch(`/api/project/${id}`, {
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(8000),
+          ]),
+          credentials: "omit",
+        })
+        if (!response.ok) throw new Error("Project unavailable")
+        const data: ProjectInfo = await response.json()
+        if (!controller.signal.aborted) setProject(data)
+      } catch {
+        if (!controller.signal.aborted) setFailed(true)
+      }
+    }
+    void lookup()
+    return () => controller.abort()
+  }, [id, canLookup])
+
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <div className="bg-secondary text-primary grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl">
+          {project?.icon && !iconFailed ? (
+            <img
+              width="64"
+              height="64"
+              src={project.icon}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setIconFailed(true)}
+            />
+          ) : (
+            <Blocks aria-hidden />
+          )}
+        </div>
+        <div className="min-w-0">
+          <SheetTitle className="text-xl font-bold tracking-tight wrap-anywhere">
+            {project?.title ?? mod.displayName}
+          </SheetTitle>
+          {project && (
+            <a
+              href={`https://modrinth.com/mod/${id}`}
+              className="text-primary mt-1 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View on Modrinth{" "}
+              <ExternalLinkIcon className="size-3.5" aria-hidden />
+            </a>
+          )}
+        </div>
+      </div>
+      <SheetDescription className="mt-3 leading-relaxed" aria-live="polite">
+        {project
+          ? project.description || "Modrinth project"
+          : failed
+            ? "Modrinth is unavailable. Showing archive details."
+            : canLookup
+              ? "Loading Modrinth info…"
+              : "Mod details from this archive."}
+      </SheetDescription>
+    </>
+  )
+}
+
 export function DetailSheet({ selection, onOpenChange }: DetailSheetProps) {
   if (!selection) return null
 
   const item = selection.value
   const isMod = selection.kind === "mod"
-  const ids = isMod ? parseModrinthIds(item) : null
-  const title = isMod
-    ? (item as ModEntry).displayName
-    : item.path.split("/").pop() || item.path
-
+  const ids = isMod ? selection.value.ids : null
   return (
     <Sheet open onOpenChange={onOpenChange}>
       <SheetContent className="gap-0 sm:max-w-lg">
-        <SheetHeader className="p-3">
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>
-            {isMod
-              ? "Indexed mod details from this archive."
-              : "Additional file details from this archive."}
-          </SheetDescription>
+        <SheetHeader className="p-5 pr-10">
+          {isMod ? (
+            <ModHeader key={selection.value.key} mod={selection.value} />
+          ) : (
+            <>
+              <SheetTitle className="wrap-anywhere">
+                {item.path.split("/").pop() || item.path}
+              </SheetTitle>
+              <SheetDescription>
+                Additional file details from this archive.
+              </SheetDescription>
+            </>
+          )}
         </SheetHeader>
         <Separator />
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-          <dl className="flex flex-col gap-3">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <dl className="flex flex-col gap-4">
             <DetailRow label="Path">
               <span className="font-mono text-xs break-all">{item.path}</span>
             </DetailRow>

@@ -19,7 +19,7 @@ function mod(
     hashes: { sha1: `${project.toLowerCase()}-${version.toLowerCase()}-sha1` },
     env: {
       client: "required",
-      server: project === "MODMENU" ? "unsupported" : "optional",
+      server: project === "mOgUt4GM" ? "unsupported" : "optional",
     },
     downloads: [
       `https://cdn.modrinth.com/data/${project}/versions/${version}/${path.split("/").pop()}`,
@@ -73,31 +73,31 @@ function buildPack(
 export function makeDemoPacks(): PackData[] {
   const sodiumV1 = mod(
     "mods/sodium-0.6.5+mc1.21.1.jar",
-    "AANOBZ",
+    "AANobbMI",
     "sodium-0.6.5",
     1_080_000,
   )
   const sodiumV2 = mod(
     "mods/sodium-0.6.9+mc1.21.1.jar",
-    "AANOBZ",
+    "AANobbMI",
     "sodium-0.6.9",
     1_140_000,
   )
   const iris = mod(
     "mods/iris-1.8.4+mc1.21.1.jar",
-    "YL57XB",
+    "YL57xq9U",
     "iris-1.8.4",
     2_420_000,
   )
   const modMenu = mod(
     "mods/modmenu-11.0.3.jar",
-    "MODMENU",
+    "mOgUt4GM",
     "modmenu-11.0.3",
     820_000,
   )
   const lithium = mod(
     "mods/lithium-0.14.8+mc1.21.1.jar",
-    "LITHIUM",
+    "gvQqBUqZ",
     "lithium-0.14.8",
     730_000,
   )

@@ -1,0 +1,7 @@
+# Valley artwork
+
+The built-in ImageGen tool generated the landscape used by Valley. The app bundles a WebP copy in [src/art/valley.webp](../src/art/valley.webp).
+
+## Generation prompt
+
+Wide 16:10 landscape. Create a gorgeous original pixel art game background, quiet alpine forest valley in morning light. Top 54% is OPEN pale pastel mint cyan sky fading to warm ivory on horizon, a few horizontal clusters of ivory pixel clouds near far left and far right edges only, two or three tiny pixel birds off center. Center upper half empty for overlay. At the sides distant layers of tall blue-green and teal stepped blocky mountains with some patches of snow. Lower half lush green terraced square voxel cliffs, picturesque blocky pixel pine trees framing the far left and right edges, a bright clear turquoise winding river flowing out of distant valley into foreground at bottom center, grassy banks of tiny pixel flowers yellow and white, small rocks in water, some lantern light near a little wooden block cabin with chimney on the right bank at 86% x and 75% y. Beautiful cohesive palette, cozy sunlit bright fresh green meadow, turquoise shadows, atmospheric perspective, patches of sunlight and shadow. Crisp stylized 16 bit pixel art with visible square pixels and stepped edges, intentional clusters, like a handcrafted 480px wide pixel art wallpaper of a voxel sandbox game world. No motion blur. No text, UI, border, logo, people or creatures. Landscape fills canvas edge to edge.

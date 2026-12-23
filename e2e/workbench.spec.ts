@@ -73,13 +73,13 @@ test("loads and compares the demo without serious accessibility violations", asy
 
   await page.goto("")
   await expect(
-    page.getByRole("heading", { name: "Open a pack. See what changed." }),
+    page.getByRole("heading", { name: "Compare modpacks" }),
   ).toBeVisible()
   await expectNoSeriousAccessibilityViolations(page)
   await loadDemo(page)
   await page.getByRole("tab", { name: /Compare 2/ }).click()
   await expect(
-    page.getByRole("heading", { name: "Differences only" }),
+    page.getByRole("heading", { name: "Pack comparison" }),
   ).toBeVisible()
   await expect(visibleLedgerLabel(page, "sodium")).toBeVisible()
 
@@ -95,7 +95,7 @@ test("keeps the workbench usable at a mobile viewport", async ({ page }) => {
   ).toBeVisible()
   await page.getByRole("tab", { name: /Compare 2/ }).click()
   await expect(
-    page.getByRole("heading", { name: "Differences only" }),
+    page.getByRole("heading", { name: "Pack comparison" }),
   ).toBeVisible()
   await expect(page.getByText("wayfinder-stable").first()).toBeVisible()
 })
@@ -199,6 +199,9 @@ test("supports keyboard navigation, detail sheets, and raw JSON copy", async ({
   page,
   context,
 }) => {
+  await page.route("**/api/project/AANobbMI", (route) =>
+    route.fulfill({ status: 503 }),
+  )
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("")
 
@@ -217,6 +220,7 @@ test("supports keyboard navigation, detail sheets, and raw JSON copy", async ({
   await page.getByRole("button", { name: "View details for sodium" }).click()
   const sheet = page.getByRole("dialog")
   await expect(sheet.getByRole("heading", { name: "sodium" })).toBeVisible()
+  await expect(sheet.getByText(/Showing archive details/)).toBeVisible()
   await sheet.getByRole("button", { name: "Close" }).click()
 
   await page.getByRole("tab", { name: "Raw index" }).click()
@@ -259,6 +263,65 @@ test("removes, restores, and clears loaded packs", async ({ page }) => {
     .last()
     .click()
   await expect(
-    page.getByRole("heading", { name: "Open a pack. See what changed." }),
+    page.getByRole("heading", { name: "Compare modpacks" }),
   ).toBeVisible()
+})
+
+test("opens a comparison when another edition is added", async ({ page }) => {
+  await page.goto("")
+  const input = page.locator('input[type="file"]')
+  for (const version of ["1.0.0", "1.1.0"]) {
+    await input.setInputFiles({
+      name: `atlas-${version}.mrpack`,
+      mimeType: "application/zip",
+      buffer: await archiveBuffer({ version }),
+    })
+    if (version === "1.0.0")
+      await expect(
+        page.getByRole("heading", { name: "atlas-1.0.0" }),
+      ).toBeVisible()
+  }
+  await expect(
+    page.getByRole("heading", { name: "Pack comparison" }),
+  ).toBeVisible()
+  await expect(visibleLedgerLabel(page, "Version ID")).toBeVisible()
+  await expect(
+    page.getByLabel(/^Metadata/).getByText("1.1.0", { exact: true }),
+  ).toBeVisible()
+})
+
+test("looks up the project only on opening mod details from a comparison", async ({
+  page,
+}) => {
+  const requests: string[] = []
+  await page.route("**/api/project/*", (route) => {
+    requests.push(new URL(route.request().url()).pathname)
+    return route.fulfill({
+      json: {
+        title: "Mod Menu",
+        description: "View installed mods.",
+        icon: "https://cdn.modrinth.com/data/mOgUt4GM/icon.png",
+      },
+    })
+  })
+  await page.route("https://cdn.modrinth.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>',
+    }),
+  )
+  await page.goto("")
+  await loadDemo(page)
+  const mod = page.getByRole("button", { name: /View details for modmenu/ })
+  await expect(mod).toBeVisible()
+  expect(requests).toEqual([])
+  await mod.click()
+  const sheet = page.getByRole("dialog")
+  await expect(sheet.getByRole("heading", { name: "Mod Menu" })).toBeVisible()
+  await expect(sheet.getByText("View installed mods.")).toBeVisible()
+  await expect(sheet.locator("img")).toHaveJSProperty("naturalWidth", 64)
+  await expect(
+    sheet.getByRole("link", { name: "View on Modrinth" }),
+  ).toHaveAttribute("href", "https://modrinth.com/mod/mOgUt4GM")
+  expect(requests).toEqual(["/api/project/mOgUt4GM"])
 })
